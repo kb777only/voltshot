@@ -1,17 +1,54 @@
 #include "Installer.h"
 
 #include <QCoreApplication>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTextStream>
+#include <QThread>
+
+// Integrating voltshot as the default screenshot tool on KDE Plasma 6 Wayland
+// takes two coordinated steps, because KWin (not a separate kglobalacceld) owns
+// global shortcuts and only reads kglobalshortcutsrc at login:
+//
+//   1. Live:    the kglobalaccel D-Bus API (setForeignShortcut) rebinds the keys
+//               in the running session immediately — the same path System
+//               Settings uses, so no logout is needed.
+//   2. Persist: kglobalshortcutsrc is written in the same `[services]` form KDE
+//               uses for application shortcuts, so the bindings survive a logout
+//               (KWin recreates the launching KServiceActionComponent at startup).
 
 namespace {
 
+constexpr auto kAccelService = "org.kde.kglobalaccel";
+constexpr auto kAccelPath = "/kglobalaccel";
+constexpr auto kAccelIface = "org.kde.KGlobalAccel";
+
 constexpr auto kShortcutsFile = "kglobalshortcutsrc";
-constexpr auto kSpectacleId = "org.kde.spectacle.desktop";
-constexpr auto kVoltshotId = "voltshot.desktop";
+constexpr auto kComponent = "voltshot.desktop";   // KService id of our .desktop
+constexpr auto kComponentName = "VoltShot";
+
+// Qt key codes in QKeySequence integer form, as used by kglobalaccel.
+constexpr int kKeyPrint = 0x01000009;        // Qt::Key_Print
+constexpr int kKeyShiftPrint = 0x03000009;   // Qt::ShiftModifier | Qt::Key_Print
+
+struct Binding {
+    const char *action;    // must match a [Desktop Action ...] in the .desktop
+    const char *friendly;
+    const char *keyName;   // config form, e.g. "Print"
+    int key;
+};
+const Binding kBindings[] = {
+    {"FullScreen", "Capture Full Screen", "Print", kKeyPrint},
+    {"Region", "Capture Region", "Shift+Print", kKeyShiftPrint},
+};
 
 QTextStream &out()
 {
@@ -25,21 +62,6 @@ QTextStream &err()
     return s;
 }
 
-// Runs a command, returns true on exit code 0. Output is captured (not echoed)
-// so the report stays clean; failures are surfaced by the caller.
-bool run(const QString &program, const QStringList &args, QString *output = nullptr)
-{
-    QProcess p;
-    p.setProcessChannelMode(QProcess::MergedChannels);
-    p.start(program, args);
-    if (!p.waitForStarted(5000))
-        return false;
-    p.waitForFinished(15000);
-    if (output)
-        *output = QString::fromUtf8(p.readAll()).trimmed();
-    return p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
-}
-
 bool haveTool(const QString &name)
 {
     return !QStandardPaths::findExecutable(name).isEmpty();
@@ -47,13 +69,115 @@ bool haveTool(const QString &name)
 
 QString desktopFilePath()
 {
-    const QString dir =
-        QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
-    return QDir(dir).filePath(QString::fromLatin1(kVoltshotId));
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
+    return QDir(dir).filePath(QString::fromLatin1(kComponent));
 }
 
-// Writes the .desktop file with absolute Exec paths to *this* binary, plus the
-// Full/Region actions that KDE's global shortcuts launch.
+QString backupFilePath()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    return QDir(dir).filePath(QStringLiteral("shortcut-backup.ini"));
+}
+
+// --- kglobalaccel D-Bus helpers (live application) -----------------------
+
+QStringList voltshotActionId(const Binding &b)
+{
+    return {QString::fromLatin1(kComponent), QString::fromLatin1(b.action),
+            QString::fromLatin1(kComponentName), QString::fromLatin1(b.friendly)};
+}
+
+QDBusMessage accelCall(const QString &method, const QVariantList &args)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(kAccelService, kAccelPath,
+                                                      kAccelIface, method);
+    msg.setArguments(args);
+    return QDBusConnection::sessionBus().call(msg);
+}
+
+// Decodes an 'ai' reply whether QtDBus returns QList<int> or a raw QDBusArgument.
+QList<int> toIntList(const QVariant &v)
+{
+    if (v.canConvert<QDBusArgument>()) {
+        QList<int> out;
+        QDBusArgument arg = v.value<QDBusArgument>();
+        arg.beginArray();
+        while (!arg.atEnd()) {
+            int i = 0;
+            arg >> i;
+            out << i;
+        }
+        arg.endArray();
+        return out;
+    }
+    return v.value<QList<int>>();
+}
+
+QStringList actionForKey(int key)
+{
+    const QDBusMessage r = accelCall(QStringLiteral("action"), {key});
+    if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty())
+        return {};
+    return r.arguments().first().toStringList();
+}
+
+QList<int> keysForAction(const QStringList &actionId)
+{
+    const QDBusMessage r = accelCall(QStringLiteral("shortcut"), {QVariant(actionId)});
+    if (r.type() != QDBusMessage::ReplyMessage || r.arguments().isEmpty())
+        return {};
+    return toIntList(r.arguments().first());
+}
+
+void setLiveShortcut(const QStringList &actionId, const QList<int> &keys)
+{
+    accelCall(QStringLiteral("setForeignShortcut"),
+              {QVariant(actionId), QVariant::fromValue(keys)});
+}
+
+void registerComponent(const QStringList &actionId)
+{
+    accelCall(QStringLiteral("doRegister"), {QVariant(actionId)});
+}
+
+void clearLiveShortcut(const QStringList &actionId)
+{
+    // Only clear the keys; deliberately avoid unRegister, which churns the
+    // component lifecycle and can leave a later re-bind failing.
+    setLiveShortcut(actionId, {});
+}
+
+bool accelAvailable()
+{
+    auto *bus = QDBusConnection::sessionBus().interface();
+    return bus && bus->isServiceRegistered(QString::fromLatin1(kAccelService));
+}
+
+// --- kglobalshortcutsrc helpers (persistence) ----------------------------
+
+QStringList shortcutGroup(const QString &componentId)
+{
+    return {QStringLiteral("--file"), QString::fromLatin1(kShortcutsFile),
+            QStringLiteral("--group"), QStringLiteral("services"),
+            QStringLiteral("--group"), componentId};
+}
+
+void writeConfigShortcut(const QString &componentId, const QString &key, const QString &value)
+{
+    QStringList args = shortcutGroup(componentId);
+    args << QStringLiteral("--key") << key << value;
+    QProcess::execute(QStringLiteral("kwriteconfig6"), args);
+}
+
+void deleteConfigShortcut(const QString &componentId, const QString &key)
+{
+    QStringList args = shortcutGroup(componentId);
+    args << QStringLiteral("--key") << key << QStringLiteral("--delete");
+    QProcess::execute(QStringLiteral("kwriteconfig6"), args);
+}
+
+// --- desktop file + service cache ----------------------------------------
+
 bool writeDesktopFile()
 {
     const QString exe = QCoreApplication::applicationFilePath();
@@ -95,140 +219,134 @@ bool writeDesktopFile()
     return true;
 }
 
-QFileInfo desktopFileInfo()
+void rebuildServiceCache()
 {
-    return QFileInfo(desktopFilePath());
-}
-
-// kwriteconfig6 --file kglobalshortcutsrc --group services --group <id> ...
-QStringList shortcutGroupArgs(const QString &componentId)
-{
-    return {QStringLiteral("--file"), QString::fromLatin1(kShortcutsFile),
-            QStringLiteral("--group"), QStringLiteral("services"),
-            QStringLiteral("--group"), componentId};
-}
-
-bool writeShortcut(const QString &componentId, const QString &key, const QString &value)
-{
-    QStringList args = shortcutGroupArgs(componentId);
-    args << QStringLiteral("--key") << key << value;
-    return run(QStringLiteral("kwriteconfig6"), args);
-}
-
-bool deleteShortcut(const QString &componentId, const QString &key)
-{
-    QStringList args = shortcutGroupArgs(componentId);
-    args << QStringLiteral("--key") << key << QStringLiteral("--delete");
-    return run(QStringLiteral("kwriteconfig6"), args);
-}
-
-// Reloads KDE so the new desktop file and shortcuts take effect without a
-// re-login. Best effort: rebuild the service cache, then restart the global
-// shortcuts daemon.
-void reloadKde()
-{
+    // So KService (and therefore the launching shortcut) sees the .desktop now.
     if (haveTool(QStringLiteral("kbuildsycoca6")))
-        run(QStringLiteral("kbuildsycoca6"), {QStringLiteral("--noincremental")});
-
-    const bool restarted =
-        run(QStringLiteral("systemctl"),
-            {QStringLiteral("--user"), QStringLiteral("restart"),
-             QStringLiteral("plasma-kglobalaccel.service")});
-    if (restarted) {
-        out() << "  • reloaded plasma-kglobalaccel\n";
-        return;
-    }
-
-    // Fallback if the systemd user unit is unavailable.
-    if (haveTool(QStringLiteral("kquitapp6")) &&
-        run(QStringLiteral("kquitapp6"), {QStringLiteral("kglobalaccel")})) {
-        run(QStringLiteral("kstart"), {QStringLiteral("kglobalaccel6")});
-        out() << "  • restarted kglobalaccel\n";
-        return;
-    }
-
-    out() << "  ! could not reload kglobalaccel automatically — log out/in to "
-             "apply the shortcuts.\n";
-}
-
-bool ensureKdeEnvironment()
-{
-    if (!haveTool(QStringLiteral("kwriteconfig6"))) {
-        err() << "voltshot: kwriteconfig6 not found — this installer targets KDE "
-                 "Plasma. Bind the shortcuts manually in System Settings instead.\n";
-        return false;
-    }
-    return true;
+        QProcess::execute(QStringLiteral("kbuildsycoca6"), {QStringLiteral("--noincremental")});
 }
 
 } // namespace
 
 int Installer::install()
 {
-    if (!ensureKdeEnvironment())
+    if (!accelAvailable()) {
+        err() << "voltshot: org.kde.kglobalaccel is not available — this installer "
+                 "targets KDE Plasma. Bind the shortcuts manually in System Settings.\n";
         return 1;
+    }
+    if (!haveTool(QStringLiteral("kwriteconfig6"))) {
+        err() << "voltshot: kwriteconfig6 not found (needed to persist the shortcuts).\n";
+        return 1;
+    }
 
     out() << "Installing voltshot as the default screenshot tool…\n";
 
     if (!writeDesktopFile())
         return 1;
+    rebuildServiceCache();
 
+    QSettings backup(backupFilePath(), QSettings::IniFormat);
     bool ok = true;
 
-    // Step Spectacle aside: it owns Print (_launch) and Shift+Print
-    // (FullScreenScreenShot). "none" disables a binding; the default key is kept
-    // in the second field so --uninstall can hand it back.
-    ok &= writeShortcut(kSpectacleId, QStringLiteral("_launch"),
-                        QStringLiteral("none,Print,Launch Spectacle"));
-    ok &= writeShortcut(kSpectacleId, QStringLiteral("FullScreenScreenShot"),
-                        QStringLiteral("none,Shift+Print,Capture Entire Desktop"));
+    // Phase 1 — free each key from whoever currently holds it (e.g. Spectacle),
+    // keeping its other shortcuts intact and backing it up for --uninstall. Done
+    // up front so the keys have settled as free before we claim them.
+    for (const Binding &b : kBindings) {
+        const QStringList owner = actionForKey(b.key);
+        if (owner.isEmpty() || owner.value(0) == QString::fromLatin1(kComponent))
+            continue;
 
-    // Bind the PrintScreen keys to voltshot's desktop actions.
-    ok &= writeShortcut(kVoltshotId, QStringLiteral("_launch"),
-                        QStringLiteral("none,none,VoltShot"));
-    ok &= writeShortcut(kVoltshotId, QStringLiteral("FullScreen"),
-                        QStringLiteral("Print,Print,Capture Full Screen"));
-    ok &= writeShortcut(kVoltshotId, QStringLiteral("Region"),
-                        QStringLiteral("Shift+Print,Shift+Print,Capture Region"));
+        const QList<int> ownerKeys = keysForAction(owner);
+        QStringList savedKeys;
+        for (int k : ownerKeys)
+            savedKeys << QString::number(k);
+        backup.beginGroup(QString::number(b.key));
+        backup.setValue(QStringLiteral("actionId"), owner);
+        backup.setValue(QStringLiteral("keys"), savedKeys);
+        backup.endGroup();
 
-    if (!ok) {
-        err() << "voltshot: failed to write one or more global shortcuts.\n";
-        return 1;
+        QList<int> remaining = ownerKeys;
+        remaining.removeAll(b.key);
+        setLiveShortcut(owner, remaining);                                     // live
+        writeConfigShortcut(owner.value(0), owner.value(1),                    // persist
+                            QStringLiteral("none,none,%1").arg(owner.value(3)));
+        out() << "  • freed " << b.keyName << " from " << owner.value(3) << '\n';
+    }
+    backup.sync();
+
+    // Phase 2 — bind voltshot. A just-freed key can briefly still read as taken,
+    // so confirm the binding took and retry a couple of times if needed.
+    for (const Binding &b : kBindings) {
+        const QStringList mine = voltshotActionId(b);
+        registerComponent(mine);
+        writeConfigShortcut(QString::fromLatin1(kComponent), b.action,         // persist
+                            QString::fromLatin1(b.keyName));
+
+        bool bound = false;
+        for (int attempt = 0; attempt < 4 && !bound; ++attempt) {
+            setLiveShortcut(mine, {b.key});                                    // live
+            bound = actionForKey(b.key).value(0) == QString::fromLatin1(kComponent);
+            if (!bound)
+                QThread::msleep(120);
+        }
+
+        if (bound) {
+            out() << "  • " << b.keyName << "  → voltshot --"
+                  << (b.key == kKeyPrint ? "full" : "region") << '\n';
+        } else {
+            err() << "  ! failed to bind " << b.keyName << '\n';
+            ok = false;
+        }
     }
 
-    out() << "  • Print        → voltshot --full\n"
-          << "  • Shift+Print  → voltshot --region\n";
+    if (!ok)
+        return 1;
 
-    reloadKde();
-
-    out() << "\nDone. Press PrintScreen to capture the full screen, or "
-             "Shift+PrintScreen to select a region.\n"
-             "Run with --uninstall to restore Spectacle's bindings.\n";
+    out() << "\nDone — active now, no logout needed. Press PrintScreen for the full\n"
+             "screen or Shift+PrintScreen to select a region.\n"
+             "The first capture asks for a one-time screenshot permission.\n"
+             "Run with --uninstall to restore the previous bindings.\n";
     return 0;
 }
 
 int Installer::uninstall()
 {
-    if (!ensureKdeEnvironment())
+    if (!accelAvailable()) {
+        err() << "voltshot: org.kde.kglobalaccel is not available.\n";
         return 1;
+    }
 
     out() << "Removing voltshot screenshot bindings…\n";
 
-    deleteShortcut(kVoltshotId, QStringLiteral("FullScreen"));
-    deleteShortcut(kVoltshotId, QStringLiteral("Region"));
-    deleteShortcut(kVoltshotId, QStringLiteral("_launch"));
+    for (const Binding &b : kBindings) {
+        clearLiveShortcut(voltshotActionId(b));
+        deleteConfigShortcut(QString::fromLatin1(kComponent), b.action);
+    }
 
-    // Drop our overrides so Spectacle's compiled-in defaults (Print, Shift+Print)
-    // come back on the next daemon start.
-    deleteShortcut(kSpectacleId, QStringLiteral("_launch"));
-    deleteShortcut(kSpectacleId, QStringLiteral("FullScreenScreenShot"));
+    // Hand each key back to whoever had it, live and in the config.
+    QSettings backup(backupFilePath(), QSettings::IniFormat);
+    const QStringList groups = backup.childGroups();
+    for (const QString &group : groups) {
+        backup.beginGroup(group);
+        const QStringList owner = backup.value(QStringLiteral("actionId")).toStringList();
+        QList<int> keys;
+        for (const QString &k : backup.value(QStringLiteral("keys")).toStringList())
+            keys << k.toInt();
+        backup.endGroup();
+        if (!owner.isEmpty()) {
+            setLiveShortcut(owner, keys);
+            deleteConfigShortcut(owner.value(0), owner.value(1));
+            out() << "  • restored " << owner.value(3) << '\n';
+        }
+    }
+    QFile::remove(backupFilePath());
 
-    const QFileInfo desktop = desktopFileInfo();
-    if (desktop.exists() && QFile::remove(desktop.absoluteFilePath()))
-        out() << "  • removed " << desktop.absoluteFilePath() << '\n';
+    const QString desktop = desktopFilePath();
+    if (QFile::exists(desktop) && QFile::remove(desktop))
+        out() << "  • removed " << desktop << '\n';
+    rebuildServiceCache();
 
-    reloadKde();
-
-    out() << "\nDone. Spectacle's PrintScreen bindings have been restored.\n";
+    out() << "\nDone. The previous PrintScreen bindings have been restored.\n";
     return 0;
 }
