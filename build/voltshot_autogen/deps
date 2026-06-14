@@ -7,8 +7,12 @@ voltshot_autogen/timestamp: \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/EditorWindow.h \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/Installer.cpp \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/Installer.h \
+	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/OverlayController.cpp \
+	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/OverlayController.h \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/ScreenshotPortal.cpp \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/ScreenshotPortal.h \
+	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/SelectionOverlay.cpp \
+	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/SelectionOverlay.h \
 	/home/brunojfa/Documents/_Dev/CPP/voltshot/src/main.cpp \
 	/usr/include/alloca.h \
 	/usr/include/asm-generic/bitsperlong.h \
@@ -280,8 +284,10 @@ voltshot_autogen/timestamp: \
 	/usr/include/linux/types.h \
 	/usr/include/locale.h \
 	/usr/include/pthread.h \
+	/usr/include/qt6/QtCore/QList \
 	/usr/include/qt6/QtCore/QMap \
 	/usr/include/qt6/QtCore/QObject \
+	/usr/include/qt6/QtCore/QRect \
 	/usr/include/qt6/QtCore/QString \
 	/usr/include/qt6/QtCore/QVariant \
 	/usr/include/qt6/QtCore/QVariantMap \
@@ -415,6 +421,7 @@ voltshot_autogen/timestamp: \
 	/usr/include/qt6/QtCore/qxptype_traits.h \
 	/usr/include/qt6/QtCore/qyieldcpu.h \
 	/usr/include/qt6/QtGui/QImage \
+	/usr/include/qt6/QtGui/QPixmap \
 	/usr/include/qt6/QtGui/qaction.h \
 	/usr/include/qt6/QtGui/qbitmap.h \
 	/usr/include/qt6/QtGui/qbrush.h \
@@ -441,6 +448,7 @@ voltshot_autogen/timestamp: \
 	/usr/include/qt6/QtGui/qtransform.h \
 	/usr/include/qt6/QtGui/qwindowdefs.h \
 	/usr/include/qt6/QtWidgets/QMainWindow \
+	/usr/include/qt6/QtWidgets/QWidget \
 	/usr/include/qt6/QtWidgets/qmainwindow.h \
 	/usr/include/qt6/QtWidgets/qsizepolicy.h \
 	/usr/include/qt6/QtWidgets/qtabwidget.h \

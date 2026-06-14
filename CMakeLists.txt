@@ -20,6 +20,8 @@ find_package(kImageAnnotator-Qt6 REQUIRED)
 add_executable(voltshot
     src/main.cpp
     src/ScreenshotPortal.cpp
+    src/SelectionOverlay.cpp
+    src/OverlayController.cpp
     src/EditorWindow.cpp
     src/Installer.cpp
 )

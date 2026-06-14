@@ -678,9 +678,21 @@
 			null
 		],
 		[
+			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/OverlayController.h",
+			"Mu",
+			"UVLADIE3JM/moc_OverlayController.cpp",
+			null
+		],
+		[
 			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/ScreenshotPortal.h",
 			"Mu",
 			"UVLADIE3JM/moc_ScreenshotPortal.cpp",
+			null
+		],
+		[
+			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/SelectionOverlay.h",
+			"Mu",
+			"UVLADIE3JM/moc_SelectionOverlay.cpp",
 			null
 		]
 	],
@@ -765,7 +777,17 @@
 			null
 		],
 		[
+			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/OverlayController.cpp",
+			"Mu",
+			null
+		],
+		[
 			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/ScreenshotPortal.cpp",
+			"Mu",
+			null
+		],
+		[
+			"/home/brunojfa/Documents/_Dev/CPP/voltshot/src/SelectionOverlay.cpp",
 			"Mu",
 			null
 		],

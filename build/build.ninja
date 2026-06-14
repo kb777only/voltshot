@@ -85,6 +85,30 @@ build CMakeFiles/voltshot.dir/src/ScreenshotPortal.cpp.o: CXX_COMPILER__voltshot
   TARGET_PDB = voltshot.pdb
   TARGET_SUPPORT_DIR = CMakeFiles/voltshot.dir
 
+build CMakeFiles/voltshot.dir/src/SelectionOverlay.cpp.o: CXX_COMPILER__voltshot_unscanned_Release /home/brunojfa/Documents/_Dev/CPP/voltshot/src/SelectionOverlay.cpp || cmake_object_order_depends_target_voltshot
+  CONFIG = Release
+  DEFINES = -DQT_CORE_LIB -DQT_DBUS_LIB -DQT_GUI_LIB -DQT_NO_DEBUG -DQT_SVG_LIB -DQT_WIDGETS_LIB -DVOLTSHOT_VERSION=\"0.1.0\"
+  DEP_FILE = CMakeFiles/voltshot.dir/src/SelectionOverlay.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -Wall -Wextra -mno-direct-extern-access
+  INCLUDES = -I/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/include -isystem /usr/include/qt6/QtCore -isystem /usr/include/qt6 -isystem /usr/lib/qt6/mkspecs/linux-g++ -isystem /usr/include/qt6/QtGui -isystem /usr/include/qt6/QtWidgets -isystem /usr/include/qt6/QtDBus -isystem /usr/include/kImageAnnotator-Qt6 -isystem /usr/include/qt6/QtSvg
+  OBJECT_DIR = CMakeFiles/voltshot.dir
+  OBJECT_FILE_DIR = CMakeFiles/voltshot.dir/src
+  TARGET_COMPILE_PDB = CMakeFiles/voltshot.dir/
+  TARGET_PDB = voltshot.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles/voltshot.dir
+
+build CMakeFiles/voltshot.dir/src/OverlayController.cpp.o: CXX_COMPILER__voltshot_unscanned_Release /home/brunojfa/Documents/_Dev/CPP/voltshot/src/OverlayController.cpp || cmake_object_order_depends_target_voltshot
+  CONFIG = Release
+  DEFINES = -DQT_CORE_LIB -DQT_DBUS_LIB -DQT_GUI_LIB -DQT_NO_DEBUG -DQT_SVG_LIB -DQT_WIDGETS_LIB -DVOLTSHOT_VERSION=\"0.1.0\"
+  DEP_FILE = CMakeFiles/voltshot.dir/src/OverlayController.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu++17 -Wall -Wextra -mno-direct-extern-access
+  INCLUDES = -I/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/include -isystem /usr/include/qt6/QtCore -isystem /usr/include/qt6 -isystem /usr/lib/qt6/mkspecs/linux-g++ -isystem /usr/include/qt6/QtGui -isystem /usr/include/qt6/QtWidgets -isystem /usr/include/qt6/QtDBus -isystem /usr/include/kImageAnnotator-Qt6 -isystem /usr/include/qt6/QtSvg
+  OBJECT_DIR = CMakeFiles/voltshot.dir
+  OBJECT_FILE_DIR = CMakeFiles/voltshot.dir/src
+  TARGET_COMPILE_PDB = CMakeFiles/voltshot.dir/
+  TARGET_PDB = voltshot.pdb
+  TARGET_SUPPORT_DIR = CMakeFiles/voltshot.dir
+
 build CMakeFiles/voltshot.dir/src/EditorWindow.cpp.o: CXX_COMPILER__voltshot_unscanned_Release /home/brunojfa/Documents/_Dev/CPP/voltshot/src/EditorWindow.cpp || cmake_object_order_depends_target_voltshot
   CONFIG = Release
   DEFINES = -DQT_CORE_LIB -DQT_DBUS_LIB -DQT_GUI_LIB -DQT_NO_DEBUG -DQT_SVG_LIB -DQT_WIDGETS_LIB -DVOLTSHOT_VERSION=\"0.1.0\"
@@ -117,7 +141,7 @@ build CMakeFiles/voltshot.dir/src/Installer.cpp.o: CXX_COMPILER__voltshot_unscan
 #############################################
 # Link the executable voltshot
 
-build voltshot: CXX_EXECUTABLE_LINKER__voltshot_Release CMakeFiles/voltshot.dir/voltshot_autogen/mocs_compilation.cpp.o CMakeFiles/voltshot.dir/src/main.cpp.o CMakeFiles/voltshot.dir/src/ScreenshotPortal.cpp.o CMakeFiles/voltshot.dir/src/EditorWindow.cpp.o CMakeFiles/voltshot.dir/src/Installer.cpp.o | /usr/lib/libkImageAnnotator.so.0.7.2 /usr/lib/libQt6Widgets.so.6.11.1 /usr/lib/libQt6Svg.so.6.11.1 /usr/lib/libQt6Gui.so.6.11.1 /usr/lib/libQt6DBus.so.6.11.1 /usr/lib/libQt6Core.so.6.11.1 /usr/lib/libGLX.so /usr/lib/libOpenGL.so || voltshot_autogen voltshot_autogen_timestamp_deps
+build voltshot: CXX_EXECUTABLE_LINKER__voltshot_Release CMakeFiles/voltshot.dir/voltshot_autogen/mocs_compilation.cpp.o CMakeFiles/voltshot.dir/src/main.cpp.o CMakeFiles/voltshot.dir/src/ScreenshotPortal.cpp.o CMakeFiles/voltshot.dir/src/SelectionOverlay.cpp.o CMakeFiles/voltshot.dir/src/OverlayController.cpp.o CMakeFiles/voltshot.dir/src/EditorWindow.cpp.o CMakeFiles/voltshot.dir/src/Installer.cpp.o | /usr/lib/libkImageAnnotator.so.0.7.2 /usr/lib/libQt6Widgets.so.6.11.1 /usr/lib/libQt6Svg.so.6.11.1 /usr/lib/libQt6Gui.so.6.11.1 /usr/lib/libQt6DBus.so.6.11.1 /usr/lib/libQt6Core.so.6.11.1 /usr/lib/libGLX.so /usr/lib/libOpenGL.so || voltshot_autogen voltshot_autogen_timestamp_deps
   CONFIG = Release
   DEP_FILE = CMakeFiles/voltshot.dir/link.d
   FLAGS = -O3 -DNDEBUG

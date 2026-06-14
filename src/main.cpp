@@ -1,6 +1,8 @@
 #include "EditorWindow.h"
 #include "Installer.h"
+#include "OverlayController.h"
 #include "ScreenshotPortal.h"
+#include "SelectionOverlay.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -8,11 +10,19 @@
 #include <QTimer>
 
 namespace {
-enum class Mode { Full, Region };
-
 void warn(const QString &message)
 {
     QTextStream(stderr) << "voltshot: " << message << '\n';
+}
+
+void openEditor(const QImage &image)
+{
+    // EditorWindow owns itself (WA_DeleteOnClose); quitOnLastWindowClosed ends
+    // the app when the user closes it.
+    auto *editor = new EditorWindow(image);
+    editor->show();
+    editor->raise();
+    editor->activateWindow();
 }
 } // namespace
 
@@ -32,9 +42,9 @@ int main(int argc, char **argv)
     parser.addVersionOption();
 
     QCommandLineOption fullOpt({QStringLiteral("f"), QStringLiteral("full")},
-                               QStringLiteral("Capture the full screen (default)."));
+                               QStringLiteral("Open the overlay in full-screen mode."));
     QCommandLineOption regionOpt({QStringLiteral("r"), QStringLiteral("region")},
-                                 QStringLiteral("Select a region interactively."));
+                                 QStringLiteral("Open the overlay in region mode (default)."));
     QCommandLineOption installOpt(QStringLiteral("install"),
                                   QStringLiteral("Set voltshot as the default screenshot tool (KDE)."));
     QCommandLineOption uninstallOpt(QStringLiteral("uninstall"),
@@ -54,18 +64,26 @@ int main(int argc, char **argv)
         warn(QStringLiteral("--full and --region are mutually exclusive."));
         return 2;
     }
-    const Mode mode = parser.isSet(regionOpt) ? Mode::Region : Mode::Full;
+    const CaptureMode overlayMode =
+        parser.isSet(fullOpt) ? CaptureMode::Fullscreen : CaptureMode::Region;
 
     auto *portal = new ScreenshotPortal(&app);
 
-    QObject::connect(portal, &ScreenshotPortal::captured, &app, [](const QImage &image) {
-        qInfo("voltshot: captured %dx%d, opening editor", image.width(), image.height());
-        // EditorWindow owns itself (WA_DeleteOnClose); quitOnLastWindowClosed
-        // ends the app when the user closes it.
-        auto *editor = new EditorWindow(image);
-        editor->show();
-        editor->raise();
-        editor->activateWindow();
+    // Always grab the whole screen; the overlay handles region vs. full and lets
+    // the user switch between them.
+    QObject::connect(portal, &ScreenshotPortal::captured, &app, [overlayMode](const QImage &image) {
+        qInfo("voltshot: captured %dx%d, showing overlay", image.width(), image.height());
+        auto *controller = new OverlayController(image, overlayMode, qApp);
+        QObject::connect(controller, &OverlayController::finished, qApp,
+                         [controller](const QImage &result) {
+                             openEditor(result);
+                             controller->deleteLater();
+                         });
+        QObject::connect(controller, &OverlayController::cancelled, qApp, [controller]() {
+            controller->deleteLater();
+            QCoreApplication::exit(0);
+        });
+        controller->start();
     });
 
     QObject::connect(portal, &ScreenshotPortal::cancelled, &app, []() {
@@ -77,9 +95,7 @@ int main(int argc, char **argv)
         QCoreApplication::exit(1);
     });
 
-    QTimer::singleShot(0, portal, [portal, mode]() {
-        portal->capture(mode == Mode::Region);
-    });
+    QTimer::singleShot(0, portal, [portal]() { portal->capture(false); });
 
     return app.exec();
 }

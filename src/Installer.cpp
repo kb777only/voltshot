@@ -46,8 +46,8 @@ struct Binding {
     int key;
 };
 const Binding kBindings[] = {
-    {"FullScreen", "Capture Full Screen", "Print", kKeyPrint},
-    {"Region", "Capture Region", "Shift+Print", kKeyShiftPrint},
+    {"Region", "Capture Region", "Print", kKeyPrint},
+    {"FullScreen", "Capture Full Screen", "Shift+Print", kKeyShiftPrint},
 };
 
 QTextStream &out()
@@ -292,8 +292,8 @@ int Installer::install()
         }
 
         if (bound) {
-            out() << "  • " << b.keyName << "  → voltshot --"
-                  << (b.key == kKeyPrint ? "full" : "region") << '\n';
+            const bool isFull = QString::fromLatin1(b.action) == QLatin1String("FullScreen");
+            out() << "  • " << b.keyName << "  → voltshot --" << (isFull ? "full" : "region") << '\n';
         } else {
             err() << "  ! failed to bind " << b.keyName << '\n';
             ok = false;

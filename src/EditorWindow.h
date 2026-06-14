@@ -4,6 +4,7 @@
 #include <QMainWindow>
 
 class QGraphicsView;
+class QTimer;
 
 namespace kImageAnnotator {
 class KImageAnnotator;
@@ -28,6 +29,7 @@ protected:
 private Q_SLOTS:
     void saveToDisk();
     void copyToClipboard();
+    void autoCopyToClipboard(); // debounced re-copy after each edit
 
 private:
     void buildActions();
@@ -42,6 +44,7 @@ private:
 
     kImageAnnotator::KImageAnnotator *m_annotator = nullptr;
     QGraphicsView *m_canvasView = nullptr;
+    QTimer *m_copyDebounce = nullptr;
     bool m_fitPending = false;
     QString m_lastSavePath;
 };

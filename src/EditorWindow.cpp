@@ -85,7 +85,16 @@ EditorWindow::EditorWindow(const QImage &image, QWidget *parent)
 
     // "Automatically copy it to the clipboard" — copy the raw capture on open.
     QGuiApplication::clipboard()->setImage(image);
-    flashStatus(tr("Copied to clipboard — annotate, then save or copy again."));
+    flashStatus(tr("Copied to clipboard — every edit updates it automatically."));
+
+    // Re-copy the annotated image after each edit. Debounced so a burst of
+    // changes (e.g. dragging a shape) results in a single clipboard update.
+    m_copyDebounce = new QTimer(this);
+    m_copyDebounce->setSingleShot(true);
+    m_copyDebounce->setInterval(250);
+    connect(m_copyDebounce, &QTimer::timeout, this, &EditorWindow::autoCopyToClipboard);
+    connect(m_annotator, &KImageAnnotator::imageChanged, this,
+            [this]() { m_copyDebounce->start(); });
 }
 
 void EditorWindow::showEvent(QShowEvent *event)
@@ -206,6 +215,12 @@ void EditorWindow::copyToClipboard()
 {
     QGuiApplication::clipboard()->setImage(m_annotator->image());
     flashStatus(tr("Annotated image copied to clipboard."));
+}
+
+void EditorWindow::autoCopyToClipboard()
+{
+    QGuiApplication::clipboard()->setImage(m_annotator->image());
+    flashStatus(tr("Clipboard updated"));
 }
 
 void EditorWindow::sizeToImage(const QImage &image)

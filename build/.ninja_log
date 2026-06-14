@@ -1,11 +1,13 @@
 # ninja log v7
-2	391	1781399092074377098	voltshot_autogen/timestamp	19530c4c95f9e192
-2	391	1781399092074377098	voltshot_autogen/mocs_compilation.cpp	19530c4c95f9e192
-2	391	1781399092074377098	/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/timestamp	19530c4c95f9e192
-2	391	1781399092074377098	/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/mocs_compilation.cpp	19530c4c95f9e192
-394	7913	1781399092091376978	CMakeFiles/voltshot.dir/voltshot_autogen/mocs_compilation.cpp.o	bb20733b227ab7a5
-394	8275	1781399092092339697	CMakeFiles/voltshot.dir/src/main.cpp.o	afa899627c49900b
-395	10456	1781399092092376971	CMakeFiles/voltshot.dir/src/ScreenshotPortal.cpp.o	a7cac897aa263004
-395	11392	1781399092092974987	CMakeFiles/voltshot.dir/src/EditorWindow.cpp.o	46758580e76a42c5
-395	13222	1781399092093144430	CMakeFiles/voltshot.dir/src/Installer.cpp.o	3fe5e7b086a39aba
-13222	13578	1781399104919286788	voltshot	ea14d601d8854c9e
+3	720	1781400294410156296	voltshot_autogen/timestamp	19530c4c95f9e192
+3	720	1781400294410156296	voltshot_autogen/mocs_compilation.cpp	19530c4c95f9e192
+3	720	1781400294410156296	/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/timestamp	19530c4c95f9e192
+3	720	1781400294410156296	/home/brunojfa/Documents/_Dev/CPP/voltshot/build/voltshot_autogen/mocs_compilation.cpp	19530c4c95f9e192
+726	12946	1781400294432156081	CMakeFiles/voltshot.dir/src/SelectionOverlay.cpp.o	7cd18606579bc2a7
+724	13034	1781400294431156091	CMakeFiles/voltshot.dir/src/ScreenshotPortal.cpp.o	a7cac897aa263004
+724	13124	1781400294430156101	CMakeFiles/voltshot.dir/src/main.cpp.o	afa899627c49900b
+723	13344	1781400294429156110	CMakeFiles/voltshot.dir/voltshot_autogen/mocs_compilation.cpp.o	bb20733b227ab7a5
+726	13522	1781400294432873779	CMakeFiles/voltshot.dir/src/OverlayController.cpp.o	dbc4b5d5dc0a7783
+726	15763	1781400294433212620	CMakeFiles/voltshot.dir/src/EditorWindow.cpp.o	46758580e76a42c5
+12946	20910	1781400306652037133	CMakeFiles/voltshot.dir/src/Installer.cpp.o	3fe5e7b086a39aba
+20910	21288	1781400314615959920	voltshot	35677c8743b2af80
