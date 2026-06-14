@@ -14,6 +14,7 @@ enum class CaptureMode { Region, Fullscreen };
 // in Region mode dragging with the left mouse button reveals the selected area
 // at full brightness with a live size readout.
 //
+// One overlay exists per screen; OverlayController coordinates them.
 class SelectionOverlay : public QWidget
 {
     Q_OBJECT
