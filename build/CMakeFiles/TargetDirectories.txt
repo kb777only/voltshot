@@ -1,0 +1,9 @@
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/voltshot.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/edit_cache.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/rebuild_cache.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/list_install_components.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/install.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/install/local.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/install/strip.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/voltshot_autogen_timestamp_deps.dir
+/home/brunojfa/Documents/_Dev/CPP/voltshot/build/CMakeFiles/voltshot_autogen.dir
